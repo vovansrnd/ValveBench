@@ -107,9 +107,12 @@ def main() -> int:
                 errors.append(f"missing source file: {rel}")
                 continue
             record = current_files[rel]
+            require(record.get("size_bytes") == path.stat().st_size,
+                    f"inventory size differs from actual file: {rel}")
             if rel in expected_npz:
                 meta = expected_npz[rel]
                 require(record.get("kind") == "npz", f"wrong inventory kind for {rel}")
+                require(record.get("run") == meta.get("run"), f"wrong run label for {rel}")
                 require(record.get("sha256") == meta.get("sha256"), f"inventory SHA differs from v2264 manifest: {rel}")
                 require(path.stat().st_size == int(meta["size_bytes"]), f"source size differs from v2264 manifest: {rel}")
                 require(sha256_file(path) == meta["sha256"], f"source SHA differs from v2264 manifest: {rel}")
@@ -121,6 +124,8 @@ def main() -> int:
                 require(path.stat().st_size == int(meta["size_bytes"]), f"source size differs from v2264 JSON manifest: {rel}")
                 require(sha256_file(path) == meta["sha256"], f"source SHA differs from v2264 JSON manifest: {rel}")
                 hash_checked["json"] += 1
+        require(inventory.get("pinned_commit") == "357be1f3ca508e213e0ab59f3ee7f7afe76a36f5",
+                "inventory pinned_commit does not match v2265 input pin")
         counts = inventory.get("counts", {})
         require(counts.get("npz") == 26, f"inventory counts.npz is {counts.get('npz')!r}, expected 26")
         require(counts.get("json") == 30, f"inventory counts.json is {counts.get('json')!r}, expected 30")
@@ -186,6 +191,15 @@ def main() -> int:
         require(len(shift_rows) == 24, f"segshift rows={len(shift_rows)}, expected 24")
         phase_values = [float(r["z_burst"]) for r in phase]
         require(bool(phase_values) and max(phase_values) < 5.0, "phase/segment-shift pure-tone sensitivity reached z>=5")
+        phase_groups: dict[tuple[str, str, str, str], dict[str, int]] = {}
+        for row in phase:
+            key = (row["run"], row["freq"], row["rep"], row["chan"])
+            group = phase_groups.setdefault(key, {"phase": 0, "segshift_ms": 0})
+            if row["kind"] in group:
+                group[row["kind"]] += 1
+        require(len(phase_groups) == 6, f"phase-sensitivity groups={len(phase_groups)}, expected 6")
+        require(all(g["phase"] == 16 and g["segshift_ms"] == 4 for g in phase_groups.values()),
+                "each sensitivity group must contain 16 phases and 4 segment shifts")
         checks["phase_sensitivity"] = {
             "phase_rows": len(phase_rows), "segment_shift_rows": len(shift_rows),
             "z_min": min(phase_values), "z_max": max(phase_values),

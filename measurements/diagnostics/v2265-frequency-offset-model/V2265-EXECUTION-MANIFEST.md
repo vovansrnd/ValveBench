@@ -51,7 +51,7 @@ v2.26.4) — правки только audit-скрипта, не production.
   согласованные amp/phase); без шума/гармоник/модуляции.
 - Артефакты: FREQUENCY-OFFSET-MATRIX.csv (324), PURE-TONE-PHASE-SENSITIVITY.csv
   (6 окон × 16 фаз + 4 сдвига), EVENT-RESIDUALS.csv (6 окон),
-  frequency-offset-model.json; intended complete inventory after coordinator rerun: INPUT-SHA256SUMS.json (26 NPZ + 30 JSON; 56 unique paths). The committed agent-generated inventory is still incomplete (41 entries: 11 NPZ + 30 JSON),
+  frequency-offset-model.json; целевой полный inventory после повторного прогона координаторского скрипта: INPUT-SHA256SUMS.json (26 NPZ + 30 JSON; 56 уникальных путей). Опубликованный агентский inventory пока неполон (41 запись: 11 NPZ + 30 JSON),
   console.log (полный).
 
 ## Координаторская проверка и оставшаяся операция
