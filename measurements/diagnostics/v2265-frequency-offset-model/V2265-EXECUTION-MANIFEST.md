@@ -51,8 +51,27 @@ v2.26.4) — правки только audit-скрипта, не production.
   согласованные amp/phase); без шума/гармоник/модуляции.
 - Артефакты: FREQUENCY-OFFSET-MATRIX.csv (324), PURE-TONE-PHASE-SENSITIVITY.csv
   (6 окон × 16 фаз + 4 сдвига), EVENT-RESIDUALS.csv (6 окон),
-  frequency-offset-model.json, INPUT-SHA256SUMS.json (26 NPZ + 30 JSON; 56 unique paths),
+  frequency-offset-model.json; intended complete inventory after coordinator rerun: INPUT-SHA256SUMS.json (26 NPZ + 30 JSON; 56 unique paths). The committed agent-generated inventory is still incomplete (41 entries: 11 NPZ + 30 JSON),
   console.log (полный).
+
+## Координаторская проверка и оставшаяся операция
+
+После первоначального прогона обнаружена коллизия ключей NPZ в audit_v2265_frequency_offset_model.py: в общий inventory записывался только basename NPZ, поэтому повторяющиеся имена из разных run-каталогов затирали друг друга. Текущий ранее записанный results/INPUT-SHA256SUMS.json содержит 41 запись (11 NPZ + 30 JSON), а не 56. Предыдущий console.log относится к этому старому прогону и его строка json_unique=41 не является числом JSON-файлов.
+
+Координаторский патч исправляет NPZ keys на полные repo-relative paths, проверяет повторные пути, каждый NPZ hash/size, JSON parse и точные количества 26/30/56. Патч ещё **не запускался на checkout с бинарными NPZ**, поэтому новая checksum-генерация и окончательный PASS пока не заявляются.
+
+После checkout coordinator-ветки выполнить из корня репозитория:
+
+    set -euo pipefail
+    D4=measurements/diagnostics/v2264-envelope-event-audit
+    D5=measurements/diagnostics/v2265-frequency-offset-model
+    python3 -m py_compile "$D4/audit_v2264_envelope_events.py" "$D5/audit_v2265_frequency_offset_model.py" "$D5/verify_v2265_artifacts.py"
+    PYTHONPATH=. python3 "$D4/audit_v2264_envelope_events.py" --out-dir "$D4/results" > "$D4/results/console.log" 2>&1
+    PYTHONPATH=. python3 "$D5/audit_v2265_frequency_offset_model.py" --out-dir "$D5/results" > "$D5/results/console.log" 2>&1
+    python3 "$D5/verify_v2265_artifacts.py" --root . --output-dir "$D5/results"
+
+Ожидаемый результат inventory после успешного прогона: npz=26/26, json=30/30, total=56. Верификатор обязан завершиться exit 0; любой недостающий файл, hash mismatch, несовпадение JSON/CSV или z mismatch даёт exit 1.
+
 
 ## Аттестация
 
