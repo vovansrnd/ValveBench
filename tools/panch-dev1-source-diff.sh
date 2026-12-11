@@ -1,3 +1,4 @@
+#!/usr/bin/env bash
 set -euo pipefail
 
 CUR="$PWD"
@@ -20,9 +21,10 @@ trap 'rm -rf "$TMP"' EXIT
 tar -xzf "$BASE_TAR" -C "$TMP"
 BASE="$TMP/ValveBench-0.1.21-dev1"
 
-mkdir -p "$CUR/_handoff"
+OUT_DIR="$CUR/docs/archive/handoff"
+mkdir -p "$OUT_DIR"
 
-python3 - "$BASE" "$CUR" "$CUR/_handoff/dev1-to-current-source.patch" <<'PY'
+python3 - "$BASE" "$CUR" "$OUT_DIR/dev1-to-current-source.patch" <<'PY'
 from pathlib import Path
 from difflib import unified_diff
 import sys
@@ -88,4 +90,4 @@ print(f"Изменённых строк: {len(parts)}")
 print(f"Размер: {output.stat().st_size} bytes")
 PY
 
-sha256sum "$CUR/_handoff/dev1-to-current-source.patch"
+sha256sum "$OUT_DIR/dev1-to-current-source.patch"
